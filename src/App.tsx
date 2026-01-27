@@ -19,9 +19,6 @@ function App() {
 >([]);
 
 
-// useEffect(() => {
-//   if (window.docker) setReady(true);
-// }, []);
 
 const refresh = async () => {
   const s = await window.docker.statusAll();
@@ -84,14 +81,6 @@ useEffect(() => {
     const t = setInterval(refreshStatus, 3000);
     return () => clearInterval(t);
   }, []);
-
-//   if (!ready) {
-//   return (
-//     <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">
-//       <span>Loading…</span>
-//     </div>
-//   );
-// }
 
   
 return (
@@ -168,7 +157,7 @@ return (
       </div>
 
       {/* Logs */}
-      <button 
+      {/* <button 
         onClick={() => getlogs()}
         className="mb-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg transition"
       >
@@ -176,7 +165,7 @@ return (
       </button>
       <pre className="bg-black text-green-400 font-mono text-xs rounded-lg p-3 h-64 overflow-auto">
         {logs || "Waiting for logs…"}
-      </pre>
+      </pre> */}
     </div>
   </div>
 );
