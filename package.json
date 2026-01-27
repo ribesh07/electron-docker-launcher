@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+     "dist": "npm run build && electron-builder",
     "lint": "eslint .",
     "preview": "vite preview",
     "electron": "electron .",
@@ -37,16 +38,38 @@
     "typescript-eslint": "^8.46.4",
     "vite": "^7.2.4"
   },
-  "build": {
-    "appId": "com.j1soft.launcher",
+  
+   "build": {
+    "appId": "com.js.serverlauncher",
     "productName": "Server Launcher",
+
+    "asar": true,
+
     "files": [
-      "dist",
-      "electron",
-      "docker"
+      "dist/**/*",
+      "electron/**/*",
+      "docker/**/*",
+      "package.json"
     ],
+
     "directories": {
-      "buildResources": "assets"
+      "output": "release"
+    },
+
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     }
   }
 }

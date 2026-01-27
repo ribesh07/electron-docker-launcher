@@ -55,7 +55,7 @@ useEffect(() => {
 
   // cleanup on unmount
   return () => {
-    // unsubscribe();
+    unsubscribe;
   };
 }, [])
 
