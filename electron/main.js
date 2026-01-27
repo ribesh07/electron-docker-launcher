@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
 const { exec } = require("child_process");
+const { spawn } = require("child_process");
 const path = require("path");
 
 function createWindow() {
@@ -11,11 +12,15 @@ function createWindow() {
     },
   });
 
+  //for devtools
+  // win.webContents.openDevTools();
+
+
   win.loadURL("http://localhost:5173");
 }
 
 ipcMain.handle("docker:start", async () => {
-  return execPromise("docker compose up ");
+  return execPromise("docker compose up -d");
 });
 
 ipcMain.handle("docker:stop", async () => {
@@ -57,16 +62,11 @@ ipcMain.handle("docker:statusAll", async () => {
   return results;
 });
 
-const { spawn } = require("child_process");
 
 ipcMain.handle("docker:logs", (event, container) => {
-  const child = spawn("docker", [
-    "logs",
-    "--tail",
-    "100",
-    "-f",
-    container,
-  ]);
+  const { spawn } = require("child_process");
+
+  const child = spawn("docker", ["logs", "-f", "--tail", "50", container]);
 
   child.stdout.on("data", (data) => {
     event.sender.send("docker:logs:data", {
@@ -81,14 +81,36 @@ ipcMain.handle("docker:logs", (event, container) => {
       line: data.toString(),
     });
   });
-
-  child.on("close", () => {
-    event.sender.send("docker:logs:end", container);
-  });
 });
 
-ipcMain.handle("docker:update", async () => {
-  return execPromise("docker compose pull");
+
+
+ipcMain.handle("docker:update", (event) => {
+   const composeDir = path.join(__dirname, "..", "docker");
+
+  const child = spawn(
+    "docker",
+    ["compose", "pull"],
+    {
+      cwd: composeDir,   // 🔥 THIS IS THE KEY
+      shell: true,
+    }
+  );
+
+  child.stdout.on("data", (data) => {
+    event.sender.send("docker:update:log", data.toString());
+  });
+
+  child.stderr.on("data", (data) => {
+    event.sender.send("docker:update:log", data.toString());
+  });
+
+  child.on("close", (code) => {
+    event.sender.send(
+      "docker:update:done",
+      code === 0 ? "✅ Pull complete" : "❌ Pull failed"
+    );
+  });
 });
 
 

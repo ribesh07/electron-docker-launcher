@@ -10,10 +10,10 @@ const SERVICES = [
 
 
 function App() {
-  const [ready , setReady] = useState<boolean>(false);
+  const [updating, setUpdating] = useState<boolean>(false);
   const [status, setStatus] = useState<Status>("unknown");
   const [logs, setLogs] = useState<string>("");
-
+  const [pullLogs , setPullLogs] = useState<string>("");
   const [services, setServices] = useState<
   { name: string; status: string }[]
 >([]);
@@ -40,13 +40,46 @@ useEffect(() => {
 }, []);
 
 
-const getlogs = async () => {
-  window.docker.onLogs((data : any) => {
+useEffect(() => {
+  if (!window.docker) return;
+
+  // start log streams ONCE
+  SERVICES.forEach((svc) => {
+    window.docker.logs(svc.container);
+  });
+
+  // listen ONCE
+  const unsubscribe = window.docker.onLogs((data: any) => {
     setLogs((prev) => prev + `[${data.container}] ${data.line}`);
   });
-}
+
+  // cleanup on unmount
+  return () => {
+    // unsubscribe();
+  };
+}, [])
+
+
+
+
+const pullUpdates = async () => {
+  setPullLogs("");
+  setUpdating(true);
+
+  await window.docker.update();
+};
+
 useEffect(() => {
-  getlogs();
+  if (!window.docker) return;
+
+  window.docker.onUpdateLogs((line: string) => {
+    setPullLogs((prev) => prev + line);
+  });
+
+  window.docker.onUpdateDone((msg: string) => {
+    setPullLogs((prev) => prev + "\n" + msg);
+    setUpdating(false);
+  });
 }, []);
 
 
@@ -89,12 +122,13 @@ return (
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl ">Server Launcher</h1>
-        <button 
-          onClick={() => window.docker.update()}
-          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition"
-        >
-          ⬇ Pull Updates
-        </button>
+        <button
+            disabled={updating && status === "running"}
+            onClick={pullUpdates}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded disabled:opacity-50"
+          >
+            {updating ? "⬇ Pulling…" : "⬇ Pull Updates"}
+          </button>
       </div>
 
       {/* Main Status */}
@@ -142,6 +176,7 @@ return (
         </button>
 
         <button
+          disabled={status === "stopped" || status === "exited"}
           onClick={() => run("stop")}
           className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg transition"
         >
@@ -162,10 +197,23 @@ return (
         className="mb-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg transition"
       >
         📄 Fetch Logs
-      </button>
+      </button> */}
+      <div className="max-h-102 overflow-auto">
       <pre className="bg-black text-green-400 font-mono text-xs rounded-lg p-3 h-64 overflow-auto">
         {logs || "Waiting for logs…"}
-      </pre> */}
+      </pre>
+
+      </div>
+
+      {pullLogs && (
+        <>
+          <h2 className="text-lg mt-6 mb-2">Pulling Updates Logs:</h2>
+          <pre className="bg-black text-yellow-400 font-mono text-xs rounded-lg p-3 h-48 overflow-auto">
+            {pullLogs || "Waiting for update logs…"}
+          </pre>
+        </>
+      )}
+
     </div>
   </div>
 );

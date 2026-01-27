@@ -7,5 +7,7 @@ interface Window {
     onLogs: (callback: (data: { container: string; line: string }) => void) => void;
     logs: (container: string) => void;
     update : () => Promise<void>;
+    onUpdateLogs: (callback: (line: string) => void) => void;
+    onUpdateDone: (callback: (msg: string) => void) => void;
   };
 }
