@@ -5,13 +5,17 @@ const path = require("path");
 
 const dockerDir = path.join(app.getAppPath(), "docker");
 const isDev = !app.isPackaged;
+const preloadPath = path.join(
+  app.getAppPath(),
+  "electron/preload.js"
+);
 
 function createWindow() {
   const win = new BrowserWindow({
     width: 900,
     height: 600,
     webPreferences: {
-    preload: path.join(__dirname, "preload.js"),
+    preload: preloadPath,
     contextIsolation: true,
     nodeIntegration: false,
     sandbox: true,
@@ -21,11 +25,15 @@ function createWindow() {
   //for devtools
   // win.webContents.openDevTools();
 
-if (isDev) {
-  win.loadURL("http://localhost:5173");
-} else {
-  win.loadFile(path.join(__dirname, "../dist/index.html"));
-}
+
+  if (isDev) {
+    win.loadURL("http://localhost:5173");
+    win.webContents.openDevTools();
+  } else {
+    win.loadFile(
+      path.join(app.getAppPath(), "dist/index.html")
+    );
+  }
 
   // win.loadURL("http://localhost:5173");
 }
