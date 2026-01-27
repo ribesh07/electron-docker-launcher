@@ -137,13 +137,13 @@ function execPromise(cmd) {
   });
 }
 
-// app.whenReady().then(createWindow);
-app.whenReady().then(async () => {
-  try {
-    await execPromise("docker compose up -d");
-  } catch {}
-  createWindow();
-});
+app.whenReady().then(createWindow);
+// app.whenReady().then(async () => {
+//   try {
+//     await execPromise("docker compose up -d");
+//   } catch {}
+//   createWindow();
+// });
 
 
 app.on("before-quit", () => {
