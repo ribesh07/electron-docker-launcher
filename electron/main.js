@@ -3,20 +3,31 @@ const { exec } = require("child_process");
 const { spawn } = require("child_process");
 const path = require("path");
 
+const dockerDir = path.join(app.getAppPath(), "docker");
+const isDev = !app.isPackaged;
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 900,
     height: 600,
     webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
-    },
+    preload: path.join(__dirname, "preload.js"),
+    contextIsolation: true,
+    nodeIntegration: false,
+    sandbox: true,
+  },
   });
 
   //for devtools
   // win.webContents.openDevTools();
 
-
+if (isDev) {
   win.loadURL("http://localhost:5173");
+} else {
+  win.loadFile(path.join(__dirname, "../dist/index.html"));
+}
+
+  // win.loadURL("http://localhost:5173");
 }
 
 ipcMain.handle("docker:start", async () => {
@@ -66,7 +77,9 @@ ipcMain.handle("docker:statusAll", async () => {
 ipcMain.handle("docker:logs", (event, container) => {
   const { spawn } = require("child_process");
 
-  const child = spawn("docker", ["logs", "-f", "--tail", "50", container]);
+  const child = spawn("docker", ["logs", "-f", "--tail", "50", container] ,
+   { shell: true,}
+  );
 
   child.stdout.on("data", (data) => {
     event.sender.send("docker:logs:data", {
@@ -86,13 +99,12 @@ ipcMain.handle("docker:logs", (event, container) => {
 
 
 ipcMain.handle("docker:update", (event) => {
-   const composeDir = path.join(__dirname, "..", "docker");
 
   const child = spawn(
     "docker",
     ["compose", "pull"],
     {
-      cwd: composeDir,   // 🔥 THIS IS THE KEY
+      cwd: dockerDir,  
       shell: true,
     }
   );
@@ -115,13 +127,29 @@ ipcMain.handle("docker:update", (event) => {
 
 
 
+
 function execPromise(cmd) {
   return new Promise((resolve, reject) => {
-    exec(cmd, { cwd: "./docker" }, (err, stdout, stderr) => {
+    exec(cmd, { cwd: dockerDir, shell: true }, (err, stdout, stderr) => {
       if (err) reject(stderr);
       else resolve(stdout);
     });
   });
 }
 
-app.whenReady().then(createWindow);
+// app.whenReady().then(createWindow);
+app.whenReady().then(async () => {
+  try {
+    await execPromise("docker compose up -d");
+  } catch {}
+  createWindow();
+});
+
+
+app.on("before-quit", () => {
+  exec("docker compose down", {
+    cwd: dockerDir,
+    shell: true,
+    windowsHide: true,
+  });
+});

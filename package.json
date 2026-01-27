@@ -1,7 +1,13 @@
 {
   "name": "docker-launcher",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
+    "description": "Desktop app to manage backend services with Docker",
+  "author": {
+    "name": "j1soft.org",
+    "email": "info@j1soft.org",
+    "url": "https://j1soft.org"
+  },
   "main": "electron/main.js",
   "scripts": {
     "dev": "vite",

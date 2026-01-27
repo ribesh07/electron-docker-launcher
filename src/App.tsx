@@ -87,6 +87,11 @@ useEffect(() => {
   const run = async (action: "start" | "stop" | "status") => {
     try {
       const result = await window.docker[action]();
+
+      if(action === 'stop'){
+        setLogs('')
+      }
+
       if (action === "status") {
         // setStatus(result.trim() as Status);
         alert(`Status: ${result.trim()}`);
@@ -192,12 +197,12 @@ return (
       </div>
 
       {/* Logs */}
-      {/* <button 
-        onClick={() => getlogs()}
+      <button 
+        onClick={() => setLogs('')}
         className="mb-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg transition"
       >
-        📄 Fetch Logs
-      </button> */}
+        📄 Clear Logs
+      </button>
       <div className="max-h-102 overflow-auto">
       <pre className="bg-black text-green-400 font-mono text-xs rounded-lg p-3 h-64 overflow-auto">
         {logs || "Waiting for logs…"}
@@ -208,6 +213,10 @@ return (
       {pullLogs && (
         <>
           <h2 className="text-lg mt-6 mb-2">Pulling Updates Logs:</h2>
+          <button onClick={
+            ()=>setPullLogs('')
+          }>Clear Logs</button>
+
           <pre className="bg-black text-yellow-400 font-mono text-xs rounded-lg p-3 h-48 overflow-auto">
             {pullLogs || "Waiting for update logs…"}
           </pre>
